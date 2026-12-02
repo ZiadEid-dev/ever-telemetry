@@ -1,0 +1,1 @@
+{ "name": "ever_core", "version": "1.0.0", "description": "Hardware-independent vehicle logic: battery SOC, range, speed, boost, log format", "frameworks": "*", "platforms": "*" }
