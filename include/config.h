@@ -1,64 +1,84 @@
 #pragma once
 // EVER vehicle configuration: pins, sensor calibration and vehicle constants.
-// Change the values marked CALIBRATE to match your car.
+//
+// ============================================================================
+//  FILL IN THE "SET ME" VALUES BEFORE BUILDING.
+//  They depend on your car, battery and sensors, so the firmware ships without
+//  them on purpose. The build stops with a message naming every value that is
+//  still missing. See "Configuration" in README.md for how to measure each one.
+// ============================================================================
 
 #include <Arduino.h>
 
-/* ---------------- Pins (STM32F401CC "Black Pill") ---------------- */
-// Analog inputs (0-3.3 V max!)
-#define PIN_PACK_VOLTAGE  PA0   // battery pack voltage via divider
-#define PIN_PACK_CURRENT  PA1   // ACS758 current sensor via divider
+/* ---------------- Pins (STM32F401CC "Black Pill") ----------------
+   Default wiring; change if your harness is different. */
+#define PIN_PACK_VOLTAGE  PA0   // battery pack voltage via divider   (0-3.3 V!)
+#define PIN_PACK_CURRENT  PA1   // current sensor output via divider  (0-3.3 V!)
 #define PIN_BATT_TEMP     PA2   // NTC thermistor on the battery pack
-
-// Digital
-#define PIN_WHEEL_SENSOR  PB0   // hall sensor on the wheel (open collector, pulled up)
-#define PIN_BOOST_BUTTON  PB12  // steering-wheel boost button to GND
+#define PIN_WHEEL_SENSOR  PB0   // hall sensor on the wheel
+#define PIN_BOOST_BUTTON  PB12  // boost button to GND
 #define PIN_BOOST_OUTPUT  PB13  // to motor controller boost input (via optocoupler)
 #define PIN_STATUS_LED    PC13  // on-board LED (active LOW)
-
-// 20x4 I2C LCD (I2C1)
-#define PIN_I2C_SDA       PB7
+#define PIN_I2C_SDA       PB7   // 20x4 LCD
 #define PIN_I2C_SCL       PB6
-#define LCD_I2C_ADDRESS   0x27  // CALIBRATE: 0x27 or 0x3F depending on the backpack
+#define PIN_SD_CS         PA4   // microSD (SPI1: SCK PA5, MISO PA6, MOSI PA7)
 
-// microSD card (SPI1: SCK PA5, MISO PA6, MOSI PA7)
-#define PIN_SD_CS         PA4
+/* ======================= SET ME: display ======================= */
+constexpr uint8_t  LCD_I2C_ADDRESS   = 0;      // SET ME: usually 0x27 or 0x3F (run an I2C scanner)
 
-/* ---------------- Battery pack ---------------- */
-const uint8_t  PACK_CELLS_SERIES = 16;     // 16S LiFePO4 = 51.2 V nominal ("48 V")
-const float    PACK_CAPACITY_AH  = 20.0f;  // CALIBRATE: your pack's rated capacity
+/* ======================= SET ME: battery pack ======================= */
+constexpr uint8_t  PACK_CELLS_SERIES = 0;      // SET ME: LiFePO4 cells in series (e.g. 16 for "48 V")
+constexpr float    PACK_CAPACITY_AH  = 0;      // SET ME: rated pack capacity in Ah
 
-// Voltage divider: pack+ -- 200k -- PA0 -- 10k -- GND (58.4 V full -> 2.78 V)
-const float    VDIV_RATIO        = (200.0f + 10.0f) / 10.0f;  // CALIBRATE with a multimeter
+// Pack voltage divider: pack+ -- R1 -- PIN_PACK_VOLTAGE -- R2 -- GND
+constexpr float    VDIV_RATIO        = 0;      // SET ME: (R1 + R2) / R2, then fine-tune with a multimeter
 
-// ACS758LCB-050B: 40 mV/A, 2.5 V at 0 A, output scaled by a 10k/20k divider (x 0.667)
-const float    CURRENT_ZERO_V    = 2.5f * 0.6667f;   // CALIBRATE: read with the car off
-const float    CURRENT_V_PER_A   = 0.040f * 0.6667f;
-const float    CURRENT_SIGN      = 1.0f;             // set to -1 if discharge reads negative
+// Current sensor (e.g. Hall-effect ACS758), measured after any divider on its output
+constexpr float    CURRENT_ZERO_V    = -1;     // SET ME: sensor output voltage at 0 A (car off)
+constexpr float    CURRENT_V_PER_A   = 0;      // SET ME: sensitivity in volts per amp at the pin
+constexpr float    CURRENT_SIGN      = 0;      // SET ME: +1, or -1 if discharge reads negative
 
-// NTC: 3.3 V -- 10k -- PA2 -- NTC 10k (B3950) -- GND
-const float    NTC_PULLUP_OHM    = 10000.0f;
-const float    NTC_R25_OHM       = 10000.0f;
-const float    NTC_BETA          = 3950.0f;
+// Battery temperature NTC: 3.3 V -- pull-up -- PIN_BATT_TEMP -- NTC -- GND
+constexpr float    NTC_PULLUP_OHM    = 0;      // SET ME: pull-up resistor (ohms)
+constexpr float    NTC_R25_OHM       = 0;      // SET ME: NTC resistance at 25 C (from its datasheet)
+constexpr float    NTC_BETA          = 0;      // SET ME: NTC Beta value (from its datasheet)
 
-/* ---------------- Wheel / speed ---------------- */
-const float    WHEEL_CIRCUMFERENCE_M = 1.76f;  // CALIBRATE: measure one wheel roll-out
-const uint8_t  MAGNETS_PER_REV       = 1;
-const uint32_t WHEEL_DEBOUNCE_US     = 1500;   // ignore pulses closer than this (~4000 km/h)
-const uint32_t WHEEL_STOP_TIMEOUT_US = 2000000;// no pulse for 2 s -> speed 0
+/* ======================= SET ME: wheel / speed ======================= */
+constexpr float    WHEEL_CIRCUMFERENCE_M = 0;  // SET ME: roll the wheel one turn and measure (m)
+constexpr uint8_t  MAGNETS_PER_REV       = 0;  // SET ME: magnets passing the hall sensor per turn
 
-/* ---------------- Boost ---------------- */
-const uint32_t BOOST_DURATION_MS   = 5000;     // 5-second performance boost
-const uint32_t BOOST_COOLDOWN_MS   = 30000;    // before it can be used again
-const float    BOOST_MIN_SOC       = 20.0f;    // %
-const float    BATT_MAX_TEMP_C     = 55.0f;    // boost refused / cut above this
+/* ======================= SET ME: boost & safety limits ======================= */
+constexpr uint32_t BOOST_DURATION_MS   = 5000; // 5-second performance boost
+constexpr uint32_t BOOST_COOLDOWN_MS   = 0;    // SET ME: wait before the next boost (ms)
+constexpr float    BOOST_MIN_SOC       = -1;   // SET ME: refuse boost below this battery % (0-100)
+constexpr float    BATT_MAX_TEMP_C     = 0;    // SET ME: battery temperature limit (from the cell datasheet)
 
-/* ---------------- Range ---------------- */
-const float    INITIAL_WH_PER_KM   = 25.0f;    // first guess until the car learns
+/* ======================= SET ME: range ======================= */
+constexpr float    INITIAL_WH_PER_KM   = 0;    // SET ME: starting consumption guess (Wh/km); the car learns after
 
-/* ---------------- Timing ---------------- */
-const uint32_t SENSOR_PERIOD_MS    = 20;       // 50 Hz sampling
-const uint32_t DISPLAY_PERIOD_MS   = 250;      // 4 Hz dashboard refresh
-const uint32_t LOG_PERIOD_MS       = 200;      // 5 Hz data log
-const uint32_t LOG_FLUSH_MS        = 1000;     // write to card every second
-const uint32_t SERIAL_PERIOD_MS    = 500;      // live telemetry over USB
+/* ---------------- Fixed firmware behaviour ---------------- */
+constexpr uint32_t WHEEL_DEBOUNCE_US     = 1500;    // ignore pulses closer than this
+constexpr uint32_t WHEEL_STOP_TIMEOUT_US = 2000000; // no pulse for 2 s -> speed 0
+constexpr uint32_t SENSOR_PERIOD_MS      = 20;      // 50 Hz sampling
+constexpr uint32_t DISPLAY_PERIOD_MS     = 250;     // 4 Hz dashboard refresh
+constexpr uint32_t LOG_PERIOD_MS         = 200;     // 5 Hz data log
+constexpr uint32_t LOG_FLUSH_MS          = 1000;    // write to card every second
+constexpr uint32_t SERIAL_PERIOD_MS      = 500;     // live telemetry over USB
+
+/* ---------------- Checks: the build stops until every value is set ---------------- */
+static_assert(LCD_I2C_ADDRESS != 0,      "config.h: set LCD_I2C_ADDRESS (usually 0x27 or 0x3F)");
+static_assert(PACK_CELLS_SERIES > 0,     "config.h: set PACK_CELLS_SERIES (cells in series)");
+static_assert(PACK_CAPACITY_AH > 0,      "config.h: set PACK_CAPACITY_AH (battery capacity in Ah)");
+static_assert(VDIV_RATIO > 1,            "config.h: set VDIV_RATIO = (R1 + R2) / R2 of the pack voltage divider");
+static_assert(CURRENT_ZERO_V >= 0,       "config.h: set CURRENT_ZERO_V (current sensor output at 0 A)");
+static_assert(CURRENT_V_PER_A > 0,       "config.h: set CURRENT_V_PER_A (current sensor volts per amp)");
+static_assert(CURRENT_SIGN == 1 || CURRENT_SIGN == -1, "config.h: set CURRENT_SIGN to +1 or -1");
+static_assert(NTC_PULLUP_OHM > 0,        "config.h: set NTC_PULLUP_OHM (thermistor pull-up resistor)");
+static_assert(NTC_R25_OHM > 0,           "config.h: set NTC_R25_OHM (thermistor resistance at 25 C)");
+static_assert(NTC_BETA > 0,              "config.h: set NTC_BETA (thermistor Beta value)");
+static_assert(WHEEL_CIRCUMFERENCE_M > 0, "config.h: set WHEEL_CIRCUMFERENCE_M (measured wheel roll-out)");
+static_assert(MAGNETS_PER_REV > 0,       "config.h: set MAGNETS_PER_REV (magnets per wheel turn)");
+static_assert(BOOST_COOLDOWN_MS > 0,     "config.h: set BOOST_COOLDOWN_MS (time between boosts)");
+static_assert(BOOST_MIN_SOC >= 0 && BOOST_MIN_SOC <= 100, "config.h: set BOOST_MIN_SOC (0-100 %)");
+static_assert(BATT_MAX_TEMP_C > 0,       "config.h: set BATT_MAX_TEMP_C (battery temperature limit)");
+static_assert(INITIAL_WH_PER_KM > 0,     "config.h: set INITIAL_WH_PER_KM (starting consumption estimate)");
